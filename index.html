@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#aa5b2f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="坯布成本">
+  <title>梭织坯布成本计算器</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">根据你的 Excel 公式制作</p>
+        <h1>梭织坯布成本计算器</h1>
+        <p class="hero-copy">按你现有表格逻辑离线计算原料克重、原料成本、平机成本和多臂成本。双击打开这个页面就能直接使用。</p>
+      </div>
+      <div class="hero-actions">
+        <button id="fill-demo" type="button">填入演示数据</button>
+        <button id="reset-form" type="button" class="secondary">清空</button>
+      </div>
+    </header>
+
+    <section class="install-tip">
+      手机浏览器打开后，可用“添加到主屏幕”安装成桌面 App。首次联网打开后，后面也能离线使用。
+    </section>
+
+    <main class="layout">
+      <section class="card">
+        <h2>基础参数</h2>
+        <div class="grid grid-3">
+          <label>
+            <span>经密（纬）</span>
+            <input id="warpDensity" type="number" step="any" value="0">
+          </label>
+          <label>
+            <span>纬密（纬）</span>
+            <input id="weftDensity" type="number" step="any" value="0">
+          </label>
+          <label>
+            <span>门幅（英寸）</span>
+            <input id="width" type="number" step="any" value="0">
+          </label>
+          <label>
+            <span>浆纱费（元）</span>
+            <input id="sizingCost" type="number" step="0.1" value="0">
+          </label>
+          <label>
+            <span>多臂工费</span>
+            <input id="dobbyRate" type="number" step="0.01" value="0.07">
+          </label>
+          <label>
+            <span>平机工费</span>
+            <input id="plainRate" type="number" step="0.01" value="0.04">
+          </label>
+          <label>
+            <span>上机 + 废边（cm）</span>
+            <input id="wasteEdge" type="number" step="any" value="6">
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>纱线 / 丝线参数</h2>
+            <p>固定项目已经改成手动添加。经向和纬向分开录入，你只需要选择添加丝或纱，系统会自动套用对应计算公式。</p>
+          </div>
+        </div>
+
+        <div class="material-groups">
+          <div class="material-group">
+            <div class="group-head">
+              <div>
+                <h3>经向材料</h3>
+                <p>经丝和经纱共用经向参数，默认损耗为 1.08。</p>
+              </div>
+              <div class="group-actions">
+                <button id="add-warp-silk" type="button">添加经丝（D）</button>
+                <button id="add-warp-yarn" type="button" class="secondary">添加经纱（S）</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>项目</th>
+                    <th>规格</th>
+                    <th>价格</th>
+                    <th>占比</th>
+                    <th>损耗</th>
+                    <th>用量</th>
+                    <th>成本</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="warp-material-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="material-group">
+            <div class="group-head">
+              <div>
+                <h3>纬向材料</h3>
+                <p>纬丝和纬纱共用纬向参数，默认损耗为 1.00。</p>
+              </div>
+              <div class="group-actions">
+                <button id="add-weft-silk" type="button">添加纬丝（D）</button>
+                <button id="add-weft-yarn" type="button" class="secondary">添加纬纱（S）</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>项目</th>
+                    <th>规格</th>
+                    <th>价格</th>
+                    <th>占比</th>
+                    <th>损耗</th>
+                    <th>用量</th>
+                    <th>成本</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="weft-material-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="results">
+        <article class="metric accent-a">
+          <p>运费</p>
+          <strong id="shippingCost">0.000000</strong>
+          <span>沿用 Excel 当前逻辑：由总用量 / 1000 得出</span>
+        </article>
+        <article class="metric accent-b">
+          <p>原料成本</p>
+          <strong id="materialCost">0.000000</strong>
+          <span>沿用 Excel: 全部单项成本之和</span>
+        </article>
+        <article class="metric accent-c">
+          <p>平机费用</p>
+          <strong id="plainMachineCost">0.000000</strong>
+          <span id="plainMachineFormula">纬密 / 2.54 × 平机单价</span>
+        </article>
+        <article class="metric accent-d">
+          <p>多臂费用</p>
+          <strong id="dobbyMachineCost">0.000000</strong>
+          <span id="dobbyMachineFormula">纬密 / 2.54 × 多臂单价</span>
+        </article>
+        <article class="metric accent-e">
+          <p>平机总成本</p>
+          <strong id="plainTotal">0.000000</strong>
+          <span>原料成本 + 原料总克重 + 浆纱费 + 平机费用</span>
+        </article>
+        <article class="metric accent-f">
+          <p>多臂总成本</p>
+          <strong id="dobbyTotal">0.000000</strong>
+          <span>原料成本 + 原料总克重 + 浆纱费 + 多臂费用</span>
+        </article>
+      </section>
+
+      <section class="card formula-card">
+        <h2>公式说明</h2>
+        <div class="formula-list">
+          <p>经丝用量 = 规格 / 9 × 经密 × 门幅 × 占比 × 损耗 / 1000</p>
+          <p>经纱用量 = 5905 / 规格 × 经密 × 门幅 × 占比 × 损耗 / 10000</p>
+          <p>纬丝用量 = 规格 / 9 × 纬密 / 2.54 × (门幅 × 2.54 + 上机废边) × 占比 / 1000</p>
+          <p>纬纱用量 = 5905 / 规格 × 纬密 / 2.54 × (门幅 × 2.54 + 上机废边) × 占比 / 10000</p>
+          <p>单项成本 = 用量 × 价格 / 1000000</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
